@@ -38,8 +38,12 @@ try {
   const staff = await call('login', '', null, 'organizer')
   assert.equal((await call('check', staff.cookie, ticket.code)).orders[0].status, 'Entered')
   assert.ok((await call('check', staff.cookie, ticket.code)).error)
+  const signedOut = await call('logout', staff.cookie)
+  assert.ok(Array.isArray(signedOut.taken))
+  assert.equal((await call('view', staff.cookie)).orders, undefined)
   console.log('Booking tests passed')
 } finally {
   server.kill()
 }
+
 

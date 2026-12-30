@@ -56,6 +56,8 @@ createServer(async (req, res) => {
     if (action === 'logout') {
       await store.logout(token)
       user = null
+      action = 'view'
+      res.setHeader('Set-Cookie', 'session=; Max-Age=0; HttpOnly; SameSite=Strict; Path=/')
     }
     res.end(JSON.stringify(await store.booking(user, action, value)))
   } catch (error) {
@@ -63,4 +65,5 @@ createServer(async (req, res) => {
     res.end(JSON.stringify({ error: error.message }))
   }
 }).listen(process.env.PORT || 3000)
+
 
