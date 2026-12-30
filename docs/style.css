@@ -1,0 +1,53 @@
+* { box-sizing:border-box }
+body { margin:auto; width:min(1100px,92%); background:#f9f6ee; color:#211b35; font:16px Arial,sans-serif }
+header,.line,nav,strong { display:flex; align-items:center; justify-content:space-between; gap:10px }
+header { padding:22px 0 }
+strong { font-size:26px; letter-spacing:-1.4px }
+i { color:#f65834; font:38px/1 Arial }
+button,input { font:inherit; padding:12px 17px; border:1px solid #dedbe1; background:white; border-radius:10px; color:inherit }
+button { font-weight:600; cursor:pointer }
+button:hover:enabled,.selected { background:#ff7147; color:#211b35 }
+button:disabled { cursor:default; background:#e9e7ed; color:#898492 }
+.primary { background:#211b35; color:white; width:100%; margin:14px 0 8px; padding:16px }
+.poster { position:relative; overflow:hidden; background:linear-gradient(110deg,#ff7147,#ff9562 55%,#fa584b); border-radius:24px; padding:46px; font-weight:600 }
+svg { position:absolute; right:0; bottom:0; height:100% }
+.poster div { position:relative }
+b,.stage { font: bold 13px monospace; letter-spacing:1px }
+h1 { font-size:clamp(52px,8vw,110px); letter-spacing:-.08em; margin:12px 0 22px; line-height:1 }
+p { line-height:1.5; margin:10px 0 }
+.poster p { font-size:20px; margin-bottom:2px }
+.layout { display:grid; grid-template-columns:1.8fr 1fr; gap:22px; margin:24px 0; align-items:start }
+.card,dialog { background:white; padding:30px; border-radius:20px; border:1px solid #e8e3db; color:inherit; min-width:0 }
+h2 { margin:0; font-size:23px; letter-spacing:-.8px }
+#count { background:#e2f6df; color:#25613a; padding:7px; border-radius:7px; letter-spacing:0 }
+.stage { text-align:center; margin:26px auto 20px; width:78%; border-top:3px solid #aa92ee; border-radius:50%; padding:10px; background:linear-gradient(#e9defc,white); letter-spacing:4px }
+#map { display:grid; grid-template-columns:repeat(5,1fr) .5fr repeat(5,1fr); gap:8px }
+#map button { font-size:13px; padding:0; height:38px; border-radius:8px }
+#map button:nth-child(10n+6) { grid-column:7 }
+.legend,footer { text-align:center; font-size:14px; margin:24px 0 4px }
+span { color:#ff7147 }
+em { color:#ccc8d4; font-style:normal }
+aside .line,#desk .line { padding:18px 0; border-bottom:1px dashed #ddd }
+aside p,footer,dialog p { color:#645f72; font-size:14px }
+footer { margin-bottom:32px }
+dialog { width:min(380px,94%) }
+dialog::backdrop { background:#211b3599 }
+.close { float:right; padding:2px 8px }
+input { width:100%; margin:6px 0 }
+code { display:block; padding:18px 4px; background:#fff2da; text-align:center; font-size:18px; margin:16px 0 }
+#message { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:#211b35; padding:16px; color:white; border-radius:10px; z-index:4 }
+#desk { overflow-wrap:anywhere }
+@media(max-width:850px) {
+  .layout { grid-template-columns:1fr }
+  .poster { padding:26px 20px 145px }
+  svg { height:180px; right:-30px }
+  .card { padding:18px 12px }
+  #map { gap:3px }
+  #map button { font-size:11px; height:32px }
+  h2 { font-size:19px }
+  strong { font-size:21px; gap:3px }
+  nav { font-size:13px; flex-wrap:wrap; justify-content:end; overflow-wrap:anywhere }
+  nav button { padding:9px }
+}
+@media print { header,footer,.layout section,button { display:none } .layout { display:block } }
+#map .selected:disabled {background:#ff7147;color:#211b35}

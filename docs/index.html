@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FestPass · Afterglow</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <header><strong><i>✳</i> FestPass</strong><nav id="nav"></nav></header>
+  <main>
+    <section class="poster">
+      <svg viewBox="0 0 500 340" aria-hidden="true">
+        <defs>
+          <linearGradient id="sun" x2="0" y2="1">
+            <stop stop-color="#fff599"/><stop offset="1" stop-color="#ff7147"/>
+          </linearGradient>
+          <pattern id="groove" width="5" height="5" patternUnits="userSpaceOnUse">
+            <path d="M0 0H5" stroke="#ff7043" stroke-width="2"/>
+          </pattern>
+        </defs>
+        <circle cx="291" cy="195" r="158" fill="url(#sun)"/>
+        <circle cx="291" cy="195" r="158" fill="url(#groove)"/>
+        <g fill="#211b35">
+          <path d="M0 340L130 233 186 244 250 184 300 220 425 106 530 155V340Z" opacity=".45"/>
+          <path d="M0 340L95 286 149 300 253 233 313 248 411 187 520 215V340Z"/>
+          <path d="M80 42Q85 83 124 87Q85 92 80 132Q75 92 36 87Q75 83 80 42M454 6Q456 32 481 35Q456 38 454 64Q450 38 425 35Q450 32 454 6"/>
+        </g>
+        <g fill="none" stroke="#fff4cb" stroke-width="1.6" transform="rotate(-24 280 173)">
+          <ellipse cx="280" cy="173" rx="226" ry="54"/>
+          <circle cx="77" cy="197" r="7" fill="#fff4cb"/>
+        </g>
+      </svg>
+      <div><b>✦ &nbsp; CAMPUS FEST &nbsp; / &nbsp; LIVE MUSIC</b>
+      <h1>Afterglow</h1>
+      <p>20 Feb 2027 &nbsp; • &nbsp; 7 PM IST</p>Main Auditorium, Vellore</div>
+    </section>
+    <div class="layout">
+      <section class="card">
+        <div class="line"><h2>Choose your seat</h2><b id="count"></b></div>
+        <div class="stage">STAGE</div>
+        <div id="map"></div>
+        <div class="legend">□ Available &nbsp; <span>■</span> Selected &nbsp; <em>■</em> Taken</div>
+      </section>
+      <aside class="card" id="panel"></aside>
+    </div>
+    <section class="card" id="desk" hidden></section>
+    <footer id="note"></footer>
+  </main>
+  <dialog><form id="auth">
+    <button type="button" class="close" onclick="this.closest('dialog').close()">×</button>
+    <h2>Student account</h2>
+    <p>Use a test username and a unique test password.</p>
+    <input name="username" placeholder="Username" aria-label="Username" required pattern="[A-Za-z0-9_]{3,24}" title="3–24 letters, numbers or underscores">
+    <input name="password" type="password" placeholder="Password (8+ characters)" aria-label="Password" minlength="8" required>
+    <button value="register" class="primary">Create account</button>
+    <button value="login">Sign in</button>
+  </form></dialog>
+  <div role="status" id="message" hidden></div>
+</body>
+</html>
