@@ -1,0 +1,13 @@
+{
+  "name": "festpass",
+  "private": true,
+  "scripts": {
+    "start": "node --env-file-if-exists=.env.local server.mjs",
+    "test": "node test.mjs"
+  },
+  "dependencies": {
+    "@neon/config": "^1.20.2",
+    "@neon/env": "^2.2.3",
+    "pg": "^8.23.1"
+  }
+}

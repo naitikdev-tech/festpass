@@ -1,33 +1,25 @@
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
-import { DatabaseSync } from 'node:sqlite'
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
-import { book } from './docs/booking.mjs'
 
 const hash = promisify(scrypt)
-const db = new DatabaseSync(process.env.DB || 'fest.db')
-db.exec(`
-  CREATE TABLE IF NOT EXISTS users (name TEXT PRIMARY KEY, salt TEXT, password BLOB);
-  CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, name TEXT, expires INTEGER);
-  CREATE TABLE IF NOT EXISTS event (id INTEGER PRIMARY KEY, orders TEXT);
-  INSERT OR IGNORE INTO event VALUES (1, '[]');
-`)
+const store = process.env.DATABASE_URL ? await import('./postgres.mjs') : await import('./sqlite.mjs')
 
 async function login(action, name, password) {
-  if (!/^[a-z0-9_]{3,24}$/.test(name) || typeof password !== 'string' || password.length < 8) {
+  if (typeof name !== 'string' || !/^[a-z0-9_]{3,24}$/.test(name) || typeof password !== 'string' || password.length < 8) {
     throw Error('Use a valid username and at least 8 password characters.')
   }
   if (name === 'organizer') {
     if (action !== 'login' || password !== process.env.STAFF_PASSWORD) throw Error('Access denied.')
     return
   }
-  const account = db.prepare('SELECT * FROM users WHERE name=?').get(name)
+  const account = await store.account(name)
   const salt = account?.salt || randomBytes(16).toString('hex')
   const key = await hash(password, salt, 64)
   if (action === 'register') {
-    const result = db.prepare('INSERT OR IGNORE INTO users VALUES (?,?,?)').run(name, salt, key)
-    if (!result.changes) throw Error('Username taken.')
+    const result = await store.register(name, salt, key)
+    if (!result) throw Error('Username taken.')
   } else if (!account || !timingSafeEqual(key, account.password)) {
     throw Error('Incorrect login.')
   }
@@ -53,31 +45,19 @@ createServer(async (req, res) => {
     }
     let { action, value, name, password } = JSON.parse(body)
     const token = req.headers.cookie?.match(/(?:^|; )session=([a-f0-9]+)/)?.[1] || ''
-    let user = db.prepare('SELECT name FROM sessions WHERE token=? AND expires>?').get(token, Date.now())?.name
+    let user = await store.session(token)
     if (action === 'register' || action === 'login') {
       await login(action, name, password)
       user = name
       const key = randomBytes(32).toString('hex')
-      db.prepare('INSERT INTO sessions VALUES (?,?,?)').run(key, user, Date.now() + 86400000)
+      await store.save(key, user, Date.now() + 86400000)
       res.setHeader('Set-Cookie', 'session=' + key + '; HttpOnly; SameSite=Strict; Path=/' + (process.env.HTTPS ? '; Secure' : ''))
     }
     if (action === 'logout') {
-      db.prepare('DELETE FROM sessions WHERE token=?').run(token)
+      await store.logout(token)
       user = null
     }
-    db.exec('BEGIN IMMEDIATE')
-    try {
-      const data = db.prepare('SELECT orders FROM event WHERE id=1').get().orders
-      const orders = JSON.parse(data)
-      const result = book(orders, user, action, value)
-      const updated = JSON.stringify(orders)
-      if (updated !== data) db.prepare('UPDATE event SET orders=? WHERE id=1').run(updated)
-      db.exec('COMMIT')
-      res.end(JSON.stringify(result))
-    } catch (error) {
-      db.exec('ROLLBACK')
-      throw error
-    }
+    res.end(JSON.stringify(await store.booking(user, action, value)))
   } catch (error) {
     res.writeHead(400)
     res.end(JSON.stringify({ error: error.message }))

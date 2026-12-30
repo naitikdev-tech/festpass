@@ -9,7 +9,7 @@ assert.equal(orders[1].status, 'Expired')
 assert.throws(() => book(orders, 'alice', 'pay', orders[1].id, 300001))
 
 const server = spawn(process.execPath, ['server.mjs'], {
-  env: { ...process.env, DB: ':memory:', PORT: '38721', STAFF_PASSWORD: 'test-only' },
+  env: { ...process.env, DATABASE_URL: '', DB: ':memory:', PORT: '38721', STAFF_PASSWORD: 'test-only' },
   stdio: 'inherit'
 })
 const url = 'http://localhost:38721'
@@ -42,3 +42,4 @@ try {
 } finally {
   server.kill()
 }
+
