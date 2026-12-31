@@ -1,39 +1,53 @@
-import { seats, book } from './booking.mjs'
+import { seats } from './booking.mjs'
 
-const demo = location.hostname.endsWith('.github.io')
+if (location.hostname.endsWith('.github.io')) location.replace('https://festpass-kihd.onrender.com/')
+let offset = 0
 const find = id => document.getElementById(id)
 const dialog = document.querySelector('dialog')
 let selected = ''
 let state = {}
 let timer
 
-find('note').textContent = (demo ? 'Browser demo · Bookings stay on this device. ' : '') + 'Simulated payments only. No money is collected.'
-
-async function demoRequest({ action, value, name, password }) {
-  const orders = JSON.parse(localStorage.festOrders || '[]')
-  if (action === 'register' || action === 'login') {
-    const key = 'festUser-' + name
-    const data = new TextEncoder().encode(name + password)
-    const digest = String(new Uint8Array(await crypto.subtle.digest('SHA-256', data)))
-    if (name === 'organizer') throw Error('Use the Organizer demo button.')
-    if (action === 'register') {
-      if (localStorage[key]) throw Error('Username taken. Try signing in.')
-      localStorage[key] = digest
-    } else if (digest !== localStorage[key]) throw Error('Incorrect login.')
-    sessionStorage.festUser = name
+async function scan(file) {
+  try {
+    if (!window.jsQR) throw Error('Scanner unavailable. Enter the ticket code instead.')
+    const image = await createImageBitmap(file)
+    const canvas = document.createElement('canvas')
+    const scale = Math.min(1, 1600 / Math.max(image.width, image.height))
+    canvas.width = image.width * scale
+    canvas.height = image.height * scale
+    const ctx = canvas.getContext('2d')
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+    image.close()
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height)
+    const code = window.jsQR(pixels.data, pixels.width, pixels.height)?.data
+    if (!/^[A-F0-9]{32}$/.test(code)) throw Error('Unreadable QR. Try another photo.')
+    find('code').value = code
+    find('code').focus()
+    notify('QR read. Press Validate to admit.')
+  } catch (error) {
+    notify(error.message)
   }
-  if (action === 'staff') sessionStorage.festUser = 'organizer'
-  if (action === 'logout') sessionStorage.removeItem('festUser')
-  const result = book(orders, sessionStorage.festUser, action, value)
-  localStorage.festOrders = JSON.stringify(orders)
-  return result
+}
+
+async function checkout() {
+  try {
+    const options = await request({action:'checkout', value:state.mine.id})
+    if (!window.Razorpay) throw Error('Checkout did not load. Refresh and retry.')
+    const payment = new Razorpay({
+      ...options,
+      handler: result => run('verify', result),
+      modal: { ondismiss: () => run() },
+      theme: { color:'#36204a' }
+    })
+    payment.on('payment.failed', () => notify('Payment failed. Retry within your hold.'))
+    payment.open()
+  } catch (error) {
+    notify(error.message)
+  }
 }
 
 async function request(data) {
-  if (demo) {
-    if (navigator.locks) return navigator.locks.request('festpass', () => demoRequest(data))
-    return demoRequest(data)
-  }
   const response = await fetch('/api', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -56,6 +70,8 @@ function notify(text) {
 async function run(action = 'view', value, account) {
   try {
     const next = await request({ action, value, ...account })
+    offset = next.now - Date.now()
+    delete next.now
     if (action === 'view' && JSON.stringify(next) === JSON.stringify(state)) return
     state = next
     if (account) {
@@ -82,9 +98,10 @@ function row(label, value) {
 
 function render() {
   const { user, mine, orders, taken } = state
+  find('note').textContent = state.practice ? 'Practice checkout · Razorpay test credentials are not configured. No money is collected.' : 'Razorpay Test Mode · No real charges.'
   const staff = user === 'organizer'
   find('nav').innerHTML = user ? user + button('logout', 'Sign out') :
-    (demo ? button('staff', 'Organizer demo') : '') + button('auth', 'Sign in')
+    button('auth', 'Sign in')
 
   find('count').textContent = seats.length - taken.length + ' left'
   find('map').innerHTML = seats.map(seat => {
@@ -94,30 +111,38 @@ function render() {
   }).join('')
 
   const panel = find('panel')
+  const savedCode = find('code')?.value
   find('desk').hidden = !staff
   if (staff) {
     const paid = orders.filter(o => o.code)
     const entered = paid.filter(o => o.status === 'Entered')
     panel.innerHTML = '<h2>Gate check-in</h2>' + row('Tickets sold', paid.length) +
-      row('Checked in', entered.length) + row('Demo revenue', '₹' + paid.length * 299) +
+      row('Checked in', entered.length) + row('Test total', '₹' + paid.length * 199) +
       '<p>Enter the code on the student’s pass.</p><input id="code" aria-label="Ticket code" placeholder="Ticket code">' +
+      '<label>Scan QR or upload photo<input type="file" accept="image/*" id="photo"></label>' +
       button('check', 'Validate & check in', true)
+    find('code').value = savedCode || ''
+    find('photo').onchange = event => {
+      if (event.target.files[0]) scan(event.target.files[0])
+    }
     find('desk').innerHTML = '<h2>Transactions</h2>' + (orders.map(o =>
-      row(o.user + ' · ' + o.seat, o.status + (o.code ? ' · ₹299' : ''))).join('') || '<p>No bookings yet.</p>')
+      row(o.user + ' · ' + o.seat + '<br>' + (o.payment || o.gateway || ''), o.status + (o.code ? ' · ₹199' : '')) +
+      (o.gateway && (!o.payment || o.status === 'Refund pending') ? '<button data-action="sync" data-id="' + o.id + '">Recheck payment</button>' : '')).join('') || '<p>No bookings yet.</p>')
   } else if (mine?.code) {
-    panel.innerHTML = '<h2>Afterglow · Entry pass</h2>' + row('Student', user) +
-      row('Seat', mine.seat) + row('Paid', '₹299') + '<code>' + mine.code + '</code>' +
+    panel.innerHTML = '<h2>Afterglow · Entry pass</h2><p>20 Feb 2027 · 7 PM IST · Main Auditorium, Vellore</p>' + (state.practice ? '<b>PRACTICE PASS</b>' : '<b>RAZORPAY TEST PASS</b>') + row('Student', user) +
+      row('Seat', mine.seat) + row('Paid', '₹199') + '<img alt="Entry QR" src="' + state.qr + '"><code>' + mine.code + '</code>' +
       (mine.status === 'Entered' ? 'Already checked in' : 'Show this code at Gate 1.') +
       button('print', 'Print / Save PDF', true)
   } else if (mine) {
     panel.innerHTML = '<h2>Checkout</h2>' + row('Seat', mine.seat) +
       row('Time left', '<time id="clock"></time>') +
       '<p>Test payment only. No money will be charged.</p>' +
-      button('pay', 'Pay ₹299 · Demo', true) + button('fail', 'Test failure') + button('cancel', 'Cancel')
+      (state.practice ? button('practice', 'Practice payment · ₹199', true) + button('fail', 'Test failure') :
+        button('checkout', 'Razorpay Test · ₹199', true) + (mine.gateway ? button('sync','Check payment') : '')) + button('cancel', 'Cancel')
     countdown()
   } else {
-    panel.innerHTML = '<h2>Your booking</h2>' + row('Standard entry', '₹299') +
-      row('Seat', selected || 'Choose a seat') + row('Total', selected ? '₹299' : '₹0') +
+    panel.innerHTML = '<h2>Your booking</h2>' + (state.issue ? '<p>Previous payment · ' + state.issue + '</p>' : '') + row('Standard entry', '₹199') +
+      row('Seat', selected || 'Choose a seat') + row('Total', selected ? '₹199' : '₹0') +
       button('hold', !selected ? 'Choose a seat' : user ? 'Reserve ' + selected : 'Sign in to reserve', true) +
       '<p>One seat per student. You’ll have 5 minutes to complete checkout.</p>'
   }
@@ -125,7 +150,7 @@ function render() {
 
 function countdown() {
   if (!find('clock')) return
-  const seconds = Math.max(0, Math.ceil((state.mine.until - Date.now()) / 1000))
+  const seconds = Math.max(0, Math.ceil((state.mine.until - Date.now() - offset) / 1000))
   find('clock').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
   if (!seconds) run()
 }
@@ -144,6 +169,8 @@ document.addEventListener('click', event => {
     if (selected && innerWidth <= 850) find('panel').scrollIntoView({ behavior: 'smooth' })
   }
   if (!action) return
+  if (action === 'checkout') return checkout()
+  if (action === 'sync') return run('sync', event.target.dataset.id || state.mine?.id)
   if (action === 'print') return window.print()
   if (action === 'hold' && !selected) return find('map').scrollIntoView({ block: 'center' })
   if (action === 'auth' || (action === 'hold' && !state.user)) return dialog.showModal()
@@ -154,3 +181,4 @@ document.addEventListener('click', event => {
 run()
 setInterval(countdown, 1000)
 setInterval(() => { if (!document.hidden && document.activeElement.id !== 'code') run() }, 5000)
+

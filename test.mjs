@@ -9,7 +9,7 @@ assert.equal(orders[1].status, 'Expired')
 assert.throws(() => book(orders, 'alice', 'pay', orders[1].id, 300001))
 
 const server = spawn(process.execPath, ['server.mjs'], {
-  env: { ...process.env, DATABASE_URL: '', DB: ':memory:', PORT: '38721', STAFF_PASSWORD: 'test-only' },
+  env: { ...process.env, RAZORPAY_KEY_ID:'', RAZORPAY_KEY_SECRET:'', DATABASE_URL: '', DB: ':memory:', PORT: '38721', STAFF_PASSWORD: 'test-only' },
   stdio: 'inherit'
 })
 const url = 'http://localhost:38721'
@@ -31,9 +31,9 @@ try {
   const winner = holds.findIndex(h => h.mine)
   const cookie = students[winner].cookie
   const id = holds[winner].mine.id
-  const ticket = (await call('pay', cookie, id)).mine
+  const ticket = (await call('practice', cookie, id)).mine
   assert.ok(ticket.code)
-  assert.ok((await call('pay', cookie, id)).error)
+  assert.equal((await call('practice', cookie, id)).mine.code, ticket.code)
   assert.ok((await call('check', cookie, ticket.code)).error)
   const staff = await call('login', '', null, 'organizer')
   assert.equal((await call('check', staff.cookie, ticket.code)).orders[0].status, 'Entered')

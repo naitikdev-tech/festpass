@@ -1,3 +1,5 @@
+import { practice } from './payments.mjs'
+const eventId = practice ? 2 : 3
 import { DatabaseSync } from 'node:sqlite'
 import { book } from './docs/booking.mjs'
 
@@ -6,7 +8,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS users (name TEXT PRIMARY KEY, salt TEXT, password BLOB);
   CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, name TEXT, expires INTEGER);
   CREATE TABLE IF NOT EXISTS event (id INTEGER PRIMARY KEY, orders TEXT);
-  INSERT OR IGNORE INTO event VALUES (1, '[]');
+  INSERT OR IGNORE INTO event VALUES (${eventId}, '[]');
 `)
 
 export const account = name => db.prepare('SELECT * FROM users WHERE name=?').get(name)
@@ -18,11 +20,11 @@ export const logout = token => db.prepare('DELETE FROM sessions WHERE token=?').
 export function booking(user, action, value) {
   db.exec('BEGIN IMMEDIATE')
   try {
-    const data = db.prepare('SELECT orders FROM event WHERE id=1').get().orders
+    const data = db.prepare(`SELECT orders FROM event WHERE id=${eventId}`).get().orders
     const orders = JSON.parse(data)
     const result = book(orders, user, action, value)
     const updated = JSON.stringify(orders)
-    if (updated !== data) db.prepare('UPDATE event SET orders=? WHERE id=1').run(updated)
+    if (updated !== data) db.prepare(`UPDATE event SET orders=? WHERE id=${eventId}`).run(updated)
     db.exec('COMMIT')
     return result
   } catch (error) {

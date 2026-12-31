@@ -1,3 +1,5 @@
+import { practice } from './payments.mjs'
+const eventId = practice ? 2 : 3
 import pg from 'pg'
 import { book } from './docs/booking.mjs'
 
@@ -15,7 +17,7 @@ await pool.query(`
   CREATE TABLE IF NOT EXISTS festpass.users (name TEXT PRIMARY KEY, salt TEXT, password BYTEA);
   CREATE TABLE IF NOT EXISTS festpass.sessions (token TEXT PRIMARY KEY, name TEXT, expires BIGINT);
   CREATE TABLE IF NOT EXISTS festpass.event (id INTEGER PRIMARY KEY, orders TEXT);
-  INSERT INTO festpass.event VALUES (1, '[]') ON CONFLICT DO NOTHING;
+  INSERT INTO festpass.event VALUES (${eventId}, '[]') ON CONFLICT DO NOTHING;
 `)
 
 export async function account(name) {
@@ -47,13 +49,13 @@ export async function booking(user, action, value) {
   try {
     await client.query('BEGIN')
     const lock = action === 'view' ? '' : ' FOR UPDATE'
-    const event = await client.query('SELECT orders FROM festpass.event WHERE id=1' + lock)
+    const event = await client.query(`SELECT orders FROM festpass.event WHERE id=${eventId}` + lock)
     const data = event.rows[0].orders
     const orders = JSON.parse(data)
     const result = book(orders, user, action, value)
     const updated = JSON.stringify(orders)
     if (action !== 'view' && updated !== data) {
-      await client.query('UPDATE festpass.event SET orders=$1 WHERE id=1', [updated])
+      await client.query(`UPDATE festpass.event SET orders=$1 WHERE id=${eventId}`, [updated])
     }
     await client.query('COMMIT')
     return result

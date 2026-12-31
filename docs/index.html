@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FestPass · Afterglow</title>
   <link rel="stylesheet" href="style.css">
+  <script defer src="/jsQR.js"></script>
+  <script async src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <script type="module" src="app.mjs"></script>
 </head>
 <body>
@@ -50,7 +52,7 @@
   </main>
   <dialog><form id="auth">
     <button type="button" class="close" onclick="this.closest('dialog').close()">×</button>
-    <h2>Student account</h2>
+    <h2>Sign in or register</h2>
     <p>Use a test username and a unique test password.</p>
     <input name="username" placeholder="Username" aria-label="Username" required pattern="[A-Za-z0-9_]{3,24}" title="3–24 letters, numbers or underscores">
     <input name="password" type="password" placeholder="Password (8+ characters)" aria-label="Password" minlength="8" required>
@@ -60,3 +62,4 @@
   <div role="status" id="message" hidden></div>
 </body>
 </html>
+
